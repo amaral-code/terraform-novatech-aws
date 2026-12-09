@@ -64,3 +64,19 @@ Nada aqui foi aplicado numa conta AWS real, e o README diz isso.
 2. Nenhuma política com ação ou recurso `*`.
 3. Testes dos módulos passando sem emulador nem conta.
 4. As colunas das 7 tabelas iguais às do contrato do projeto 07.
+
+## Desvios
+
+- **Tags de bucket no emulador.** O moto 5.2.7 ignora as tags mandadas junto com a criação do bucket, e todo `plan` acusava tag faltando. Quando há `endpoint`, o provider passa a desconsiderar as tags padrão (`ignore_tags`). A tag `camada` em cada bucket saiu, porque o nome já diz a camada. Na AWS, as tags são aplicadas normalmente.
+- **`logging_config` das Lambdas saiu.** O moto não devolvia o campo, e ele era redundante: o grupo de registro já tem o nome padrão `/aws/lambda/<função>`, que é onde a Lambda escreve sem configuração.
+- **`execution_class = "STANDARD"` declarado nos jobs Glue.** O emulador devolvia o valor padrão e o segundo `plan` mostrava mudança.
+- **Testes dos módulos com provider simulado** (`mock_provider`), em vez de no emulador. Rodam em segundos e cobrem também o orçamento e o Athena, que o emulador não aceita.
+- **O apply com aprovação roda o ciclo no emulador.** Sem conta, não há onde aplicar de verdade. O workflow diz o que trocar (credencial OIDC e tirar o `endpoint`) para valer na AWS.
+- **Políticas conferidas: 11 em dev e 13 em prod.** São as de papel IAM, de bucket e do tópico. As de confiança (`assume_role_policy`) também entram, e nenhuma tem curinga. O `Deny s3:*` da regra de só-TLS é ignorado de propósito.
+
+## Resultado contra os critérios
+
+1. Atendido: dev 61 e prod 65 recursos; destroy sem sobra; reaplicação com o mesmo número.
+2. Atendido: 0 políticas com curinga.
+3. Atendido: 15 testes dos módulos passando sem emulador nem conta.
+4. Atendido: 7 de 7 tabelas iguais ao contrato, conferidas no Glue do emulador.
