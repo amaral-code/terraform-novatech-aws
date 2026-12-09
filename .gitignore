@@ -8,3 +8,4 @@ crash.log
 build/
 saida/
 *.auto.tfvars
+modulos/**/.terraform.lock.hcl
