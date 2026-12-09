@@ -1,0 +1,36 @@
+name: apply
+
+# Só roda depois que alguém aprova no ambiente "producao" do GitHub (Settings > Environments).
+on:
+  workflow_run:
+    workflows: [plan]
+    branches: [main]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apply:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    environment: producao
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.17.2
+          terraform_wrapper: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt
+      # Sem conta AWS ativa, o apply é o ciclo inteiro no emulador: aplica, confere, destrói e reaplica.
+      # Com conta: trocar por aws-actions/configure-aws-credentials (OIDC) e terraform apply sem -var endpoint.
+      - name: ciclo dev e prod
+        run: python scripts/ciclo.py dev prod
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ciclo
+          path: resultados/ciclo.json
