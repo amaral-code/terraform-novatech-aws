@@ -1,0 +1,52 @@
+{
+  "dev": {
+    "servicos_com_recursos": 11,
+    "apply": {
+      "codigo": 0,
+      "segundos": 117.9,
+      "recursos": 61,
+      "politicas": 11,
+      "problemas_iam": [],
+      "tabelas_fora_do_contrato": []
+    },
+    "plan_de_novo": {
+      "codigo": 0,
+      "segundos": 33.8
+    },
+    "destroy": {
+      "codigo": 0,
+      "segundos": 96.9,
+      "sobras": {}
+    },
+    "reaplicar": {
+      "codigo": 0,
+      "segundos": 94.4,
+      "recursos": 61
+    }
+  },
+  "prod": {
+    "servicos_com_recursos": 12,
+    "apply": {
+      "codigo": 0,
+      "segundos": 93.1,
+      "recursos": 65,
+      "politicas": 13,
+      "problemas_iam": [],
+      "tabelas_fora_do_contrato": []
+    },
+    "plan_de_novo": {
+      "codigo": 0,
+      "segundos": 45.5
+    },
+    "destroy": {
+      "codigo": 0,
+      "segundos": 119.5,
+      "sobras": {}
+    },
+    "reaplicar": {
+      "codigo": 0,
+      "segundos": 95.0,
+      "recursos": 65
+    }
+  }
+}
