@@ -1,0 +1,264 @@
+{
+  "silver": {
+    "lead": [
+      {
+        "nome": "id",
+        "tipo": "string"
+      },
+      {
+        "nome": "id_novatech",
+        "tipo": "string"
+      },
+      {
+        "nome": "situacao",
+        "tipo": "string"
+      },
+      {
+        "nome": "canal",
+        "tipo": "string"
+      },
+      {
+        "nome": "setor",
+        "tipo": "string"
+      },
+      {
+        "nome": "porte",
+        "tipo": "string"
+      },
+      {
+        "nome": "criado_em",
+        "tipo": "date"
+      },
+      {
+        "nome": "convertido",
+        "tipo": "boolean"
+      },
+      {
+        "nome": "convertido_em",
+        "tipo": "date"
+      },
+      {
+        "nome": "valido_de",
+        "tipo": "timestamp"
+      }
+    ],
+    "lead_versoes": [
+      {
+        "nome": "id",
+        "tipo": "string"
+      },
+      {
+        "nome": "id_novatech",
+        "tipo": "string"
+      },
+      {
+        "nome": "situacao",
+        "tipo": "string"
+      },
+      {
+        "nome": "canal",
+        "tipo": "string"
+      },
+      {
+        "nome": "setor",
+        "tipo": "string"
+      },
+      {
+        "nome": "porte",
+        "tipo": "string"
+      },
+      {
+        "nome": "criado_em",
+        "tipo": "date"
+      },
+      {
+        "nome": "convertido",
+        "tipo": "boolean"
+      },
+      {
+        "nome": "convertido_em",
+        "tipo": "date"
+      },
+      {
+        "nome": "apagado",
+        "tipo": "boolean"
+      },
+      {
+        "nome": "valido_de",
+        "tipo": "timestamp"
+      },
+      {
+        "nome": "valido_ate",
+        "tipo": "timestamp"
+      }
+    ],
+    "oportunidade": [
+      {
+        "nome": "id",
+        "tipo": "string"
+      },
+      {
+        "nome": "id_novatech",
+        "tipo": "string"
+      },
+      {
+        "nome": "conta_id",
+        "tipo": "string"
+      },
+      {
+        "nome": "etapa",
+        "tipo": "string"
+      },
+      {
+        "nome": "valor",
+        "tipo": "double"
+      },
+      {
+        "nome": "tipo",
+        "tipo": "string"
+      },
+      {
+        "nome": "criada_em",
+        "tipo": "date"
+      },
+      {
+        "nome": "entrou_na_etapa_em",
+        "tipo": "date"
+      },
+      {
+        "nome": "fechada",
+        "tipo": "boolean"
+      },
+      {
+        "nome": "ganha",
+        "tipo": "boolean"
+      },
+      {
+        "nome": "motivo_da_perda",
+        "tipo": "string"
+      },
+      {
+        "nome": "valido_de",
+        "tipo": "timestamp"
+      }
+    ],
+    "oportunidade_versoes": [
+      {
+        "nome": "id",
+        "tipo": "string"
+      },
+      {
+        "nome": "id_novatech",
+        "tipo": "string"
+      },
+      {
+        "nome": "conta_id",
+        "tipo": "string"
+      },
+      {
+        "nome": "etapa",
+        "tipo": "string"
+      },
+      {
+        "nome": "valor",
+        "tipo": "double"
+      },
+      {
+        "nome": "tipo",
+        "tipo": "string"
+      },
+      {
+        "nome": "criada_em",
+        "tipo": "date"
+      },
+      {
+        "nome": "entrou_na_etapa_em",
+        "tipo": "date"
+      },
+      {
+        "nome": "fechada",
+        "tipo": "boolean"
+      },
+      {
+        "nome": "ganha",
+        "tipo": "boolean"
+      },
+      {
+        "nome": "motivo_da_perda",
+        "tipo": "string"
+      },
+      {
+        "nome": "apagada",
+        "tipo": "boolean"
+      },
+      {
+        "nome": "valido_de",
+        "tipo": "timestamp"
+      },
+      {
+        "nome": "valido_ate",
+        "tipo": "timestamp"
+      }
+    ]
+  },
+  "gold": {
+    "conversao_por_canal": [
+      {
+        "nome": "canal",
+        "tipo": "string"
+      },
+      {
+        "nome": "leads",
+        "tipo": "bigint"
+      },
+      {
+        "nome": "convertidos",
+        "tipo": "bigint"
+      },
+      {
+        "nome": "taxa",
+        "tipo": "double"
+      }
+    ],
+    "fechamento_mensal": [
+      {
+        "nome": "mes",
+        "tipo": "date"
+      },
+      {
+        "nome": "ganhos",
+        "tipo": "bigint"
+      },
+      {
+        "nome": "perdidos",
+        "tipo": "bigint"
+      },
+      {
+        "nome": "valor_ganho",
+        "tipo": "double"
+      },
+      {
+        "nome": "taxa_de_ganho",
+        "tipo": "double"
+      }
+    ],
+    "pipeline_diario": [
+      {
+        "nome": "dia",
+        "tipo": "date"
+      },
+      {
+        "nome": "etapa",
+        "tipo": "string"
+      },
+      {
+        "nome": "negocios",
+        "tipo": "bigint"
+      },
+      {
+        "nome": "valor",
+        "tipo": "double"
+      }
+    ]
+  }
+}
