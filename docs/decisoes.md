@@ -1,0 +1,66 @@
+# Decisões do projeto 23
+
+Escritas antes do código. O que desviar fica registrado no fim.
+
+## O que existe antes
+
+A infraestrutura da NovaTech está em 4 templates CloudFormation, um por projeto:
+
+| Projeto | Template | O que cria |
+| --- | --- | --- |
+| 05 ingestão Salesforce | `aws-salesforce-ingestion/infra/template.yaml` | balde, segredo, Lambda diária, fila de falhas, agenda, alarmes, orçamento de US$ 5 |
+| 07 lago de dados | `aws-data-lake-revops/infra/template.yaml` | 3 bancos Glue, 7 tabelas, crawler, 2 jobs, gatilhos, workgroup do Athena, aviso de job com falha |
+| 15 MLOps | `mlops-lead-scoring-aws/infra/registro.yaml` e `servico.yaml` | ECR, API de score, monitor de drift, agenda, alarmes |
+
+Cada template se implanta sozinho, sem ambiente de teste, e repete papel IAM, tópico de aviso e alarme.
+
+## D1. Onde roda
+
+**A conta AWS não está ativada** (ativar exige cartão, e o dono decidiu não cadastrar). Então:
+
+- O código é Terraform para a AWS de verdade: os mesmos arquivos aplicam numa conta ativa sem mudança, só sem a variável `endpoint`.
+- **Os números deste projeto vêm do [moto](https://github.com/getmoto/moto)**, um emulador da AWS em Python que roda local, sem conta e sem Docker. O provider aponta para ele quando `endpoint` está preenchido.
+- Teste de viabilidade feito antes desta decisão: S3, Glue (banco, tabela, job), Lambda, SQS, IAM e Scheduler criam, destroem e recriam no moto. **Dois recursos não:** o orçamento (o provider trava depois de criar) e o workgroup do Athena (o moto não acha o workgroup ao listar as tags). Os dois ficam atrás de variáveis, desligadas no emulador e ligadas na AWS; no emulador só passam por `validate` e `plan`.
+
+Nada aqui foi aplicado numa conta AWS real, e o README diz isso.
+
+## D2. Módulos
+
+| Módulo | Recursos | Vem de |
+| --- | --- | --- |
+| `data-lake` | buckets bronze, silver e gold, e um de código e resultados; criptografia, bloqueio público, só TLS, versões antigas apagadas em 30 dias | 05 e 07 |
+| `catalogo` | bancos e tabelas Glue a partir do contrato do lago, papel e jobs silver e gold, gatilhos, workgroup do Athena (opcional) | 07 |
+| `ingestao` | segredo, Lambda, fila de falhas (DLQ), tentativas, agenda diária, registro | 05 |
+| `ml` | repositório ECR, bucket de predições, monitor de drift e agenda; API de score só quando há imagem | 15 |
+| `observabilidade` | tópico de aviso, alarmes de erro e de silêncio, aviso de job Glue com falha, orçamento (opcional) | 05, 07 e 15 |
+
+**Um bucket por camada**, como o PDF pede, em vez das pastas num balde só dos projetos 05 e 07: cada camada ganha a própria política e o próprio ciclo de vida, e o papel de cada job aponta para o bucket que lê e o que escreve. Os jobs passam a receber o caminho de cada camada por argumento.
+
+**As colunas das tabelas saem do contrato do projeto 07** (`lago/contrato.py`), exportado para `contrato/tabelas.json` por script. Elas não são escritas à mão em dois lugares.
+
+## D3. Menor privilégio
+
+- Uma função, um papel. Nenhuma ação `*` e nenhum recurso `*` em política nossa.
+- Cada Lambda só escreve no prefixo que é dela e só lê o segredo que é dela.
+- Papéis de serviço com `aws:SourceAccount` na confiança.
+- Conferido por script sobre o `plan` em JSON, não por leitura.
+
+## D4. Ambientes
+
+`ambientes/dev` e `ambientes/prod` chamam os mesmos módulos com valores diferentes (prefixo dos nomes, retenção de registro, tamanho dos jobs, limite do orçamento, alarmes). Estado local; o backend S3 fica descrito para quando houver conta.
+
+## D5. Um comando para destruir e recriar
+
+`python scripts/ciclo.py dev` sobe o emulador, aplica, conta os recursos, destrói, confere que não sobrou nada e aplica de novo, medindo cada etapa.
+
+## D6. CI/CD
+
+- Em PR: `fmt`, `validate`, testes dos módulos (`terraform test`) e `plan` dos 2 ambientes contra o emulador, com o plano comentado no PR.
+- Na main: `apply` que só roda depois de aprovação no ambiente `producao` do GitHub.
+
+## Critérios de acerto
+
+1. Os 2 ambientes aplicam, destroem sem sobra e reaplicam no emulador, com o mesmo número de recursos nas duas vezes.
+2. Nenhuma política com ação ou recurso `*`.
+3. Testes dos módulos passando sem emulador nem conta.
+4. As colunas das 7 tabelas iguais às do contrato do projeto 07.
