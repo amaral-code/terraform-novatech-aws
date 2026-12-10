@@ -58,6 +58,18 @@ Nada aqui foi aplicado numa conta AWS real, e o README diz isso.
 - Em PR: `fmt`, `validate`, testes dos módulos (`terraform test`) e `plan` dos 2 ambientes contra o emulador, com o plano comentado no PR.
 - Na main: `apply` que só roda depois de aprovação no ambiente `producao` do GitHub.
 
+## Alternativas consideradas
+
+Acrescentado na revisão de 10/12/2026. As escolhas não mudaram; o que faltava era o registro do que foi descartado e do custo de cada escolha.
+
+| Decisão | Escolhida | Descartada | Por quê | Custo da escolha |
+| --- | --- | --- | --- | --- |
+| Ferramenta | Terraform | manter CloudFormation; AWS CDK | os 4 templates já mostravam a repetição; Terraform tem `plan` legível no PR, `terraform test` sem conta e roda contra o emulador | um provider de terceiros entre o código e a AWS: o provider 6 quebra com `AWS_ENDPOINT_URL` no ambiente, como medido no projeto 22 |
+| Onde testar | emulador moto + `mock_provider` | LocalStack; conta AWS de teste | sem cartão não há conta; o moto roda sem Docker e sem conta | orçamento e workgroup do Athena não rodam no emulador (D1); o tempo medido não vale para a AWS |
+| Ambientes | 2 pastas chamando o mesmo módulo | workspaces do Terraform; Terragrunt | as pastas deixam a diferença entre dev e prod visível num `diff`; workspaces escondem o ambiente numa variável de sessão | `providers.tf` repetido nas 2 pastas |
+| Estado | local, com o backend S3 descrito | backend S3 + travamento desde já | sem conta, não há onde guardar o estado | estado perdido é o pior caso (falha provocada 3); com conta, o backend S3 versionado vem antes de tudo |
+| Políticas IAM | inline por papel (`aws_iam_role_policy`) | políticas gerenciadas e anexadas | uma função, um papel, uma política: o dono é óbvio | o Terraform só vê as políticas que declarou: uma política posta à mão não aparece no `plan` sem o dono exclusivo (falha provocada 2) |
+
 ## Critérios de acerto
 
 1. Os 2 ambientes aplicam, destroem sem sobra e reaplicam no emulador, com o mesmo número de recursos nas duas vezes.
@@ -73,6 +85,8 @@ Nada aqui foi aplicado numa conta AWS real, e o README diz isso.
 - **Testes dos módulos com provider simulado** (`mock_provider`), em vez de no emulador. Rodam em segundos e cobrem também o orçamento e o Athena, que o emulador não aceita.
 - **O apply com aprovação roda o ciclo no emulador.** Sem conta, não há onde aplicar de verdade. O workflow diz o que trocar (credencial OIDC e tirar o `endpoint`) para valer na AWS.
 - **Políticas conferidas: 11 em dev e 13 em prod.** São as de papel IAM, de bucket e do tópico. As de confiança (`assume_role_policy`) também entram, e nenhuma tem curinga. O `Deny s3:*` da regra de só-TLS é ignorado de propósito.
+
+- **Falhas provocadas, depois da entrega (revisão de 10/12/2026).** O drift foi pego pelo plan. Uma política com curinga posta à mão, inline ou anexada, passava pelo plan e pelo `checar_iam.py`, porque os dois só veem o que o Terraform declarou. Os 6 papéis ganharam dono exclusivo das políticas, e os recursos passaram de 61 para 67 em dev e de 65 para 73 em prod. O estado perdido dá 13 erros e 3 recursos em dobro, e o runbook diz como recuperar.
 
 ## Resultado contra os critérios
 

@@ -1,0 +1,5 @@
+# Copie para backend.hcl e preencha quando houver conta. O bucket precisa de versionamento e de bloqueio público.
+bucket       = "novatech-terraform-estado-<id-da-conta>"
+region       = "us-east-1"
+encrypt      = true
+use_lockfile = true # trava nativa do S3, sem tabela DynamoDB
