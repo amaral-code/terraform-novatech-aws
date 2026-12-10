@@ -67,7 +67,7 @@ Medido no emulador moto 5.2.7 com Terraform 1.17.2 e provider AWS 6.x ([`resulta
 - **Nada foi aplicado numa conta AWS.** Os números vêm do emulador, e o tempo e o comportamento na AWS vão ser outros.
 - **O orçamento e o workgroup do Athena** só passam pelos testes com provider simulado.
 - **O estado é local.** O backend S3 com versionamento está descrito, mas não ligado; o estado perdido é o pior caso medido.
-- **O dono exclusivo cobre as políticas dos papéis,** mas não as políticas de bucket e de tópico postas à mão. Essas o `plan` só vê quando mudam um recurso que o Terraform declarou.
+- **O Terraform não vê o que ele não criou.** Bucket e tópico têm uma política só, que o Terraform declara, então mudá-la à mão aparece no `plan`. Mas um papel ou usuário IAM **novo**, criado pelo console, não aparece em lugar nenhum daqui; isso pede uma auditoria da conta (AWS Config ou IAM Access Analyzer), fora deste projeto.
 - **O apply com aprovação roda o ciclo no emulador,** não na AWS.
 
 O que fazer em cada situação está no [runbook](docs/runbook.md).
@@ -143,6 +143,6 @@ Limits:
 - Nothing was applied to a real AWS account.
 - The budget and Athena are covered only by mocked tests.
 - State is local.
-- Bucket and topic policies added by hand are not covered by the exclusive-ownership fix.
+- Terraform cannot see what it did not create: a brand-new IAM role or user made in the console needs an account-level audit (AWS Config, IAM Access Analyzer).
 
 See the [runbook](docs/runbook.md).
