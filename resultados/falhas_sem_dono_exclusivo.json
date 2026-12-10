@@ -1,0 +1,53 @@
+{
+  "apply_inicial_segundos": 74.4,
+  "drift": {
+    "mudancas_a_mao": [
+      "bloqueio público tirado de novatech-dev-bronze-123456789012",
+      "novatech-dev-ingestao-salesforce com 900 s e 3008 MB",
+      "fila novatech-dev-ingestao-salesforce-falhas apagada"
+    ],
+    "plan_codigo": 2,
+    "plan_quer_mudar": [
+      "module.novatech.module.data_lake.aws_s3_bucket_public_access_block.camada[\"bronze\"] (create)",
+      "module.novatech.module.ingestao.aws_iam_role_policy.funcao (update)",
+      "module.novatech.module.ingestao.aws_lambda_function.ingestao (update)",
+      "module.novatech.module.ingestao.aws_lambda_function_event_invoke_config.tentativas (update)",
+      "module.novatech.module.ingestao.aws_sqs_queue.falhas (create)"
+    ],
+    "plan_segundos": 43.8,
+    "apply_conserta_segundos": 76.4,
+    "plan_depois_do_apply": 0
+  },
+  "politica_a_mao": {
+    "papel": "novatech-dev-ingestao-salesforce",
+    "plan_codigo": 0,
+    "plan_quer_mudar": [],
+    "checar_iam_acha": [],
+    "auditoria_na_conta_acha": [
+      "novatech-dev-ingestao-salesforce: inline atalho-temporario",
+      "novatech-dev-ingestao-salesforce: anexada atalho-admin"
+    ]
+  },
+  "estado_perdido": {
+    "plan_quer_criar": 61,
+    "apply_codigo": 1,
+    "apply_segundos": 37.4,
+    "apply_erros": 13,
+    "tipos_de_erro": [
+      "creating CloudWatch Logs Log Group (/aws/lambda/novatech-dev",
+      "creating ECR Repository (novatech-dev-lead-score)",
+      "creating Glue Catalog Database (novatech_dev_bronze)",
+      "creating Glue Catalog Database (novatech_dev_gold)",
+      "creating Glue Catalog Database (novatech_dev_silver)",
+      "creating IAM Role (novatech-dev-glue-crawler)",
+      "creating IAM Role (novatech-dev-glue-jobs)",
+      "creating IAM Role (novatech-dev-ingestao-salesforce)",
+      "creating S3 Bucket (novatech-dev-apoio-123456789012)",
+      "creating S3 Bucket (novatech-dev-bronze-123456789012)",
+      "creating S3 Bucket (novatech-dev-gold-123456789012)",
+      "creating S3 Bucket (novatech-dev-silver-123456789012)",
+      "creating Secrets Manager Secret (novatech-dev-ingestao-sales"
+    ],
+    "recursos_criados_em_dobro": 3
+  }
+}

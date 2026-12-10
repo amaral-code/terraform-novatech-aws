@@ -1,5 +1,5 @@
 {
-  "apply_inicial_segundos": 83.5,
+  "apply_inicial_segundos": 76.8,
   "drift": {
     "mudancas_a_mao": [
       "bloqueio público tirado de novatech-dev-bronze-123456789012",
@@ -14,23 +14,29 @@
       "module.novatech.module.ingestao.aws_lambda_function_event_invoke_config.tentativas (update)",
       "module.novatech.module.ingestao.aws_sqs_queue.falhas (create)"
     ],
-    "plan_segundos": 45.5,
-    "apply_conserta_segundos": 78.3,
+    "plan_segundos": 44.3,
+    "apply_conserta_segundos": 77.3,
     "plan_depois_do_apply": 0
   },
   "politica_a_mao": {
     "papel": "novatech-dev-ingestao-salesforce",
-    "plan_codigo": 0,
-    "plan_quer_mudar": [],
+    "plan_codigo": 2,
+    "plan_quer_mudar": [
+      "module.novatech.module.ingestao.aws_iam_role_policies_exclusive.funcao (update)",
+      "module.novatech.module.ingestao.aws_iam_role_policy_attachments_exclusive.funcao (update)"
+    ],
     "checar_iam_acha": [],
     "auditoria_na_conta_acha": [
-      "novatech-dev-ingestao-salesforce: inline atalho-temporario"
-    ]
+      "novatech-dev-ingestao-salesforce: inline atalho-temporario",
+      "novatech-dev-ingestao-salesforce: anexada atalho-admin"
+    ],
+    "depois_do_apply_na_conta": [],
+    "plan_depois_do_apply": 0
   },
   "estado_perdido": {
-    "plan_quer_criar": 61,
+    "plan_quer_criar": 67,
     "apply_codigo": 1,
-    "apply_segundos": 37.3,
+    "apply_segundos": 38.3,
     "apply_erros": 13,
     "tipos_de_erro": [
       "creating CloudWatch Logs Log Group (/aws/lambda/novatech-dev",

@@ -49,3 +49,15 @@ run "sem_agenda_nao_cria_papel_da_agenda" {
     error_message = "Sem agenda, nem a agenda nem o papel dela existem."
   }
 }
+
+run "terraform_e_o_unico_dono_das_politicas_do_papel" {
+  command = plan
+  assert {
+    condition     = aws_iam_role_policies_exclusive.funcao.policy_names == toset(["ingestao"])
+    error_message = "Só a política declarada fica no papel: uma posta à mão aparece no plan."
+  }
+  assert {
+    condition     = length(aws_iam_role_policy_attachments_exclusive.funcao.policy_arns) == 0
+    error_message = "Nenhuma política anexada ao papel da ingestão."
+  }
+}

@@ -3,7 +3,7 @@
 Falhas provocadas no ambiente dev, num emulador moto que nasce e morre aqui:
 
 1. drift: alguém muda recursos à mão no console. O plan percebe? O apply conserta?
-2. política com curinga posta à mão num papel que o Terraform criou. O plan e o checar_iam percebem?
+2. política com curinga posta à mão num papel que o Terraform criou: uma inline e uma anexada. O plan e o checar_iam percebem?
 3. estado perdido: o arquivo de estado some. O que o plan e o apply fazem?
 
 Grava resultados/falhas.json.
@@ -95,15 +95,21 @@ def politica_a_mao(endpoint: str) -> dict:
     papel = next(p for p in papeis_no_estado(e) if "ingestao" in p)
     iam.put_role_policy(RoleName=papel, PolicyName="atalho-temporario", PolicyDocument=json.dumps(
         {"Version": "2012-10-17", "Statement": [{"Effect": "Allow", "Action": "*", "Resource": "*"}]}))
+    # o emulador não tem as políticas da AWS (AdministratorAccess): a de curinga é criada na conta e anexada
+    admin = iam.create_policy(PolicyName="atalho-admin", PolicyDocument=json.dumps(
+        {"Version": "2012-10-17", "Statement": [{"Effect": "Allow", "Action": "*", "Resource": "*"}]}))["Policy"]["Arn"]
+    iam.attach_role_policy(RoleName=papel, PolicyArn=admin)
     codigo, alvo, _ = mudancas(endpoint)
     e = estado()
     r = {"papel": papel, "plan_codigo": codigo, "plan_quer_mudar": alvo, "checar_iam_acha": problemas(e),
          "auditoria_na_conta_acha": auditoria_na_conta(endpoint, e)}
     if codigo == 2:  # com o dono exclusivo das políticas, o apply tira o atalho
         aplicar(endpoint)
-        r["depois_do_apply_na_conta"] = iam.list_role_policies(RoleName=papel)["PolicyNames"]
+        r["depois_do_apply_na_conta"] = auditoria_na_conta(endpoint, estado())
+        r["plan_depois_do_apply"] = mudancas(endpoint)[0]
     else:
         iam.delete_role_policy(RoleName=papel, PolicyName="atalho-temporario")
+        iam.detach_role_policy(RoleName=papel, PolicyArn=admin)
     return r
 
 
