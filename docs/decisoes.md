@@ -9,8 +9,8 @@ A infraestrutura da NovaTech está em 4 templates CloudFormation, um por projeto
 | Projeto | Template | O que cria |
 | --- | --- | --- |
 | 05 ingestão Salesforce | `aws-salesforce-ingestion/infra/template.yaml` | balde, segredo, Lambda diária, fila de falhas, agenda, alarmes, orçamento de US$ 5 |
-| 07 lago de dados | `aws-data-lake-revops/infra/template.yaml` | 3 bancos Glue, 7 tabelas, crawler, 2 jobs, gatilhos, workgroup do Athena, aviso de job com falha |
-| 15 MLOps | `mlops-lead-scoring-aws/infra/registro.yaml` e `servico.yaml` | ECR, API de score, monitor de drift, agenda, alarmes |
+| 06 lago de dados | `aws-data-lake-revops/infra/template.yaml` | 3 bancos Glue, 7 tabelas, crawler, 2 jobs, gatilhos, workgroup do Athena, aviso de job com falha |
+| 19 MLOps | `mlops-lead-scoring-aws/infra/registro.yaml` e `servico.yaml` | ECR, API de score, monitor de drift, agenda, alarmes |
 
 Cada template se implanta sozinho, sem ambiente de teste, e repete papel IAM, tópico de aviso e alarme.
 
@@ -28,15 +28,15 @@ Nada aqui foi aplicado numa conta AWS real, e o README diz isso.
 
 | Módulo | Recursos | Vem de |
 | --- | --- | --- |
-| `data-lake` | buckets bronze, silver e gold, e um de código e resultados; criptografia, bloqueio público, só TLS, versões antigas apagadas em 30 dias | 05 e 07 |
-| `catalogo` | bancos e tabelas Glue a partir do contrato do lago, papel e jobs silver e gold, gatilhos, workgroup do Athena (opcional) | 07 |
+| `data-lake` | buckets bronze, silver e gold, e um de código e resultados; criptografia, bloqueio público, só TLS, versões antigas apagadas em 30 dias | 05 e 06 |
+| `catalogo` | bancos e tabelas Glue a partir do contrato do lago, papel e jobs silver e gold, gatilhos, workgroup do Athena (opcional) | 06 |
 | `ingestao` | segredo, Lambda, fila de falhas (DLQ), tentativas, agenda diária, registro | 05 |
-| `ml` | repositório ECR, bucket de predições, monitor de drift e agenda; API de score só quando há imagem | 15 |
-| `observabilidade` | tópico de aviso, alarmes de erro e de silêncio, aviso de job Glue com falha, orçamento (opcional) | 05, 07 e 15 |
+| `ml` | repositório ECR, bucket de predições, monitor de drift e agenda; API de score só quando há imagem | 19 |
+| `observabilidade` | tópico de aviso, alarmes de erro e de silêncio, aviso de job Glue com falha, orçamento (opcional) | 05, 06 e 19 |
 
-**Um bucket por camada**, como o PDF pede, em vez das pastas num balde só dos projetos 05 e 07: cada camada ganha a própria política e o próprio ciclo de vida, e o papel de cada job aponta para o bucket que lê e o que escreve. Os jobs passam a receber o caminho de cada camada por argumento.
+**Um bucket por camada**, como o PDF pede, em vez das pastas num balde só dos projetos 05 e 06: cada camada ganha a própria política e o próprio ciclo de vida, e o papel de cada job aponta para o bucket que lê e o que escreve. Os jobs passam a receber o caminho de cada camada por argumento.
 
-**As colunas das tabelas saem do contrato do projeto 07** (`lago/contrato.py`), exportado para `contrato/tabelas.json` por script. Elas não são escritas à mão em dois lugares.
+**As colunas das tabelas saem do contrato do projeto 06** (`lago/contrato.py`), exportado para `contrato/tabelas.json` por script. Elas não são escritas à mão em dois lugares.
 
 ## D3. Menor privilégio
 
@@ -75,7 +75,7 @@ Acrescentado na revisão de 10/12/2026. As escolhas não mudaram; o que faltava 
 1. Os 2 ambientes aplicam, destroem sem sobra e reaplicam no emulador, com o mesmo número de recursos nas duas vezes.
 2. Nenhuma política com ação ou recurso `*`.
 3. Testes dos módulos passando sem emulador nem conta.
-4. As colunas das 7 tabelas iguais às do contrato do projeto 07.
+4. As colunas das 7 tabelas iguais às do contrato do projeto 06.
 
 ## Desvios
 
@@ -92,5 +92,5 @@ Acrescentado na revisão de 10/12/2026. As escolhas não mudaram; o que faltava 
 
 1. Atendido: dev 61 e prod 65 recursos; destroy sem sobra; reaplicação com o mesmo número.
 2. Atendido: 0 políticas com curinga.
-3. Atendido: 15 testes dos módulos passando sem emulador nem conta.
+3. Atendido: 16 testes dos módulos passando sem emulador nem conta.
 4. Atendido: 7 de 7 tabelas iguais ao contrato, conferidas no Glue do emulador.

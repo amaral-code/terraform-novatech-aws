@@ -1,14 +1,47 @@
-# terraform-novatech-aws
+# Infraestrutura da NovaTech em Terraform · NovaTech
 
-**PT** · [EN](#english)
+[![plan](https://github.com/amaral-code/terraform-novatech-aws/actions/workflows/pr.yml/badge.svg)](https://github.com/amaral-code/terraform-novatech-aws/actions/workflows/pr.yml) [![Release](https://img.shields.io/github/v/release/amaral-code/terraform-novatech-aws)](https://github.com/amaral-code/terraform-novatech-aws/releases)
 
-A infraestrutura AWS da NovaTech (ingestão do Salesforce, lago de dados e serviço de score) em Terraform: 5 módulos, ambientes dev e prod, testes e CI com plan no PR e apply com aprovação.
+[English](README.en.md)
+
+A infraestrutura AWS da NovaTech (ingestão do Salesforce, lago de dados e serviço de score) em Terraform: 5 módulos, ambientes dev e prod, testes e CI com plan no PR e apply com aprovação. É o projeto 23 da série.
 
 > **Onde isto rodou.** A conta AWS do projeto não está ativada (ativar pede cartão de crédito). Por isso **todos os números abaixo vêm do [moto](https://github.com/getmoto/moto)**, um emulador da AWS que roda local. O código é para a AWS de verdade: sem a variável `endpoint`, o provider fala com a AWS. **Nada daqui foi aplicado numa conta real.**
 
+## Como explicar em 1 minuto
+
+1. **Problema:** a infra de 3 projetos estava em 4 templates CloudFormation (1.094 linhas, 53 recursos), implantados à mão, sem teste e sem ambiente de teste.
+2. **Decisão:** 5 módulos Terraform, ambientes dev e prod com o mesmo código, um papel por função, o Terraform como dono exclusivo das políticas de cada papel. Alternativas e custo em [docs/decisoes.md](docs/decisoes.md).
+3. **Engenharia:** 16 `terraform test` com provider simulado; um ciclo que aplica, confere que o segundo plan não muda nada, destrói, procura sobra serviço por serviço e reaplica; tabelas do Glue geradas do contrato do projeto 06; plan comentado no PR e apply com aprovação.
+4. **Prova:** 67 recursos em dev e 73 em prod; 0 políticas com curinga; 0 tabelas diferentes do contrato; 0 sobras depois do destroy. Tudo no emulador moto.
+5. **O que deu errado:** uma política com `Action: *` posta à mão num papel não aparecia nem no plan nem no checador (0 de 2). Com o Terraform dono exclusivo das políticas, as duas aparecem e o apply as remove.
+
+## Onde ele entra
+
+```mermaid
+flowchart LR
+    CF["CloudFormation<br/>05, 06 e 19"] --> T["23 Terraform<br/>5 módulos"]
+    C07["contrato do 06"] --> T
+    T --> DEV["dev<br/>67 recursos"]
+    T --> PROD["prod<br/>73 recursos"]
+    PR["pull request"] -->|plan comentado| T
+    T -->|aprovação| A["apply"]
+```
+
+## O que rodou e onde
+
+| Peça | Ferramenta | Onde roda | Por quê |
+| --- | --- | --- | --- |
+| Módulos e ambientes | Terraform 1.17.2, provider AWS 6.x | emulador moto 5.2.7 | a conta AWS não foi ativada |
+| Testes de módulo | `terraform test` com provider simulado | CI, sem conta | rápido e sem emulador |
+| Ciclo e falhas | Python (`ciclo.py`, `falhas.py`) | local e no apply | aplica, confere, destrói e reaplica |
+| Checagem de IAM | `checar_iam.py` sobre o estado | local e CI | barra ação ou recurso `*` |
+| Plan no PR | GitHub Actions | GitHub | o revisor vê o que muda |
+| Apply | GitHub Actions, ambiente `producao` | GitHub, com aprovação | ninguém aplica sozinho |
+
 ## Problema
 
-A infra estava em 4 templates CloudFormation, um por projeto (05 ingestão, 07 lago, 15 MLOps):
+A infra estava em 4 templates CloudFormation, um por projeto (05 ingestão, 06 lago, 19 MLOps):
 
 - **1.094 linhas, 53 recursos**, implantados à mão, stack por stack, sem ambiente de teste;
 - papel IAM, tópico de aviso e alarme repetidos em cada template;
@@ -20,14 +53,14 @@ A infra estava em 4 templates CloudFormation, um por projeto (05 ingestão, 07 l
 | Módulo | O que cria |
 | --- | --- |
 | [`data-lake`](modulos/data-lake) | 4 buckets (bronze, silver, gold, apoio): privados, criptografados, só com TLS e com as versões antigas apagadas em 30 dias |
-| [`catalogo`](modulos/catalogo) | 3 bancos Glue, 7 tabelas geradas do contrato do projeto 07, crawler, jobs silver e gold com teto de 15 min, gatilhos e workgroup do Athena com limite de 100 MB por consulta |
+| [`catalogo`](modulos/catalogo) | 3 bancos Glue, 7 tabelas geradas do contrato do projeto 06, crawler, jobs silver e gold com teto de 15 min, gatilhos e workgroup do Athena com limite de 100 MB por consulta |
 | [`ingestao`](modulos/ingestao) | Lambda diária do Salesforce, segredo vazio, fila de falhas com 2 tentativas, agenda no fuso de São Paulo |
 | [`ml`](modulos/ml) | ECR com as 10 imagens mais novas; API de score com URL assinada e monitor de drift quando há imagem |
 | [`observabilidade`](modulos/observabilidade) | tópico de avisos, alarmes de erro e de silêncio da ingestão, aviso de job Glue com falha, orçamento com aviso em 80% do gasto e 100% da previsão |
 
 - **Ambientes:** [`ambientes/dev`](ambientes/dev) e [`ambientes/prod`](ambientes/prod) chamam o mesmo [`modulos/novatech`](modulos/novatech) e só mudam os valores. Dev não tem agenda (nada cobra sozinho) e aceita destruir bucket com objeto; prod tem agenda, registro de 30 dias e orçamento de US$ 10.
 - **Menor privilégio:** uma função, um papel. Cada Lambda escreve só no prefixo dela e lê só o segredo dela. O [`checar_iam.py`](scripts/checar_iam.py) lê o estado aplicado e falha se alguma política der ação ou recurso `*`.
-- **Contrato:** as colunas das tabelas saem do `lago/contrato.py` do projeto 07 ([`exportar_contrato.py`](scripts/exportar_contrato.py)). O ciclo confere, no Glue do emulador, que as 7 tabelas ficaram iguais ao contrato.
+- **Contrato:** as colunas das tabelas saem do `lago/contrato.py` do projeto 06 ([`exportar_contrato.py`](scripts/exportar_contrato.py)). O ciclo confere, no Glue do emulador, que as 7 tabelas ficaram iguais ao contrato.
 - **Um comando:** [`ciclo.py`](scripts/ciclo.py) sobe um emulador, aplica, confere que o segundo `plan` não muda nada, destrói, procura sobra serviço por serviço e aplica de novo.
 - **CI:** [`plan.yml`](.github/workflows/pr.yml) roda `fmt`, `validate`, os testes e o `plan` dos 2 ambientes, e comenta o plano no PR. [`apply.yml`](.github/workflows/apply.yml) só roda depois de aprovação no ambiente `producao` do GitHub.
 
@@ -50,7 +83,7 @@ Medido no emulador moto 5.2.7 com Terraform 1.17.2 e provider AWS 6.x ([`resulta
 
 **Não testado no emulador:** o orçamento (o provider trava depois de criar) e o workgroup do Athena (o moto não lista as tags dele). Os dois ficam desligados quando há `endpoint`, e só passam pelos testes com provider simulado. Detalhes em [docs/decisoes.md](docs/decisoes.md).
 
-## Falhas provocadas
+## Falhas e achados
 
 [`scripts/falhas.py`](scripts/falhas.py) provoca 3 falhas no ambiente dev, no emulador ([`resultados/falhas.json`](resultados/falhas.json)):
 
@@ -87,62 +120,15 @@ cd modulos/catalogo && terraform init && terraform test
 
 Numa conta AWS ativa: `cd ambientes/dev && terraform init && terraform apply`, sem `-var endpoint`. Para desligar tudo: `terraform destroy`.
 
----
+## CI/CD
 
-<a id="english"></a>
-
-## English
-
-NovaTech's AWS infrastructure (Salesforce ingestion, data lake and scoring service) in Terraform: 5 modules, dev and prod environments, tests, and CI with plan on PRs and apply after approval.
-
-> **Where this ran.** The project's AWS account isn't activated (activation requires a credit card). So **every number below comes from [moto](https://github.com/getmoto/moto)**, a local AWS emulator. The code targets real AWS: without the `endpoint` variable, the provider talks to AWS. **Nothing here was applied to a real account.**
-
-### Problem
-
-The infrastructure lived in 4 CloudFormation templates, one per project (05 ingestion, 07 lake, 15 MLOps):
-
-- **1,094 lines, 53 resources**, deployed by hand stack by stack, with no test environment;
-- the same IAM role, alert topic and alarm repeated in each template;
-- no tests, so errors showed up at deploy time;
-- turning everything off meant deleting each stack and checking the console.
-
-### Solution
-
-- **5 modules:** `data-lake` (4 private, encrypted, TLS-only buckets), `catalogo` (Glue databases, 7 tables generated from project 07's contract, jobs capped at 15 minutes, Athena), `ingestao` (daily Lambda with a DLQ), `ml` (ECR, score API and drift monitor) and `observabilidade` (alerts, alarms, budget).
-- **Environments:** dev and prod call the same stack with different values.
-- **Least privilege:** one role per function. A script checks the applied state and fails on any `*` action or resource.
-- **One command:** `scripts/ciclo.py` applies, checks that a second plan is empty, destroys, looks for leftovers in the emulator and re-applies.
-- **CI:** fmt, validate, tests and a plan for both environments, commented on the PR. Apply runs only after approval in the `producao` GitHub environment.
-
-### Result
-
-Measured on moto 5.2.7:
-
-| | dev | prod |
+| Workflow | Quando | O que faz |
 | --- | --- | --- |
-| resources | 67 | 73 |
-| AWS services | 11 | 12 |
-| policies checked (IAM, bucket, SNS) / with wildcards | 11 / 0 | 13 / 0 |
-| tables differing from the contract | 0 of 7 | 0 of 7 |
-| second plan | no changes | no changes |
-| leftovers after destroy | 0 | 0 |
-| resources after re-apply | 67 | 73 |
+| plan | push e pull request | fmt, validate, 16 testes de módulo, ruff, pytest e o plan dos 2 ambientes comentado no PR |
+| apply | depois do plan na main, com aprovação no ambiente `producao` | o ciclo inteiro no emulador |
+| release | tag `v*` | confere de novo e publica os módulos e os resultados |
+| Dependabot | todo mês | actions, pip e providers do Terraform |
 
-- **Tests:** 16 `terraform test` runs with a mocked provider and 5 pytest tests.
-- **Not exercised in the emulator:** the budget and the Athena workgroup. Both are covered only by the mocked-provider tests.
+## Licença
 
-### Provoked failures and limits
-
-[`scripts/falhas.py`](scripts/falhas.py) provokes 3 failures in dev:
-
-- **Drift is caught.** Three manual changes (public access block removed, Lambda resized, DLQ deleted) show up in `plan`, `apply` repairs them, and the next plan is clean.
-- **A hand-added `Action: *` policy was invisible.** Neither the plan nor `checar_iam.py` saw an inline or an attached wildcard policy (0 of 2). After making Terraform the exclusive owner of each role's policies, both show up in the plan, and apply removes them.
-- **Lost state is the worst case.** A blind apply hits 13 "already exists" errors and leaves 3 duplicated resources behind.
-
-Limits:
-- Nothing was applied to a real AWS account.
-- The budget and Athena are covered only by mocked tests.
-- State is local.
-- Terraform cannot see what it did not create: a brand-new IAM role or user made in the console needs an account-level audit (AWS Config, IAM Access Analyzer).
-
-See the [runbook](docs/runbook.md).
+MIT
