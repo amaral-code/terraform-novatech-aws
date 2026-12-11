@@ -11,6 +11,11 @@ on:
 permissions:
   contents: read
 
+# Só a execução mais nova espera aprovação: um push novo cancela a que ainda estava na fila.
+concurrency:
+  group: apply-producao
+  cancel-in-progress: true
+
 jobs:
   apply:
     if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'

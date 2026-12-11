@@ -53,3 +53,13 @@ Dev aceita destruir bucket com objetos; prod não, de propósito: esvazie os buc
 ## Um apply está esperando aprovação há muito tempo
 
 Ele espera a aprovação no ambiente `producao`, em *Actions*. Sem conta AWS, o apply só roda o ciclo no emulador: aprovar não cria nada de verdade. Rejeite se o commit não deveria ir para produção.
+
+## Aprovar o apply
+
+Cada push na `main` roda o plan e, se ele passar, deixa um apply esperando no ambiente `producao`. Só a execução mais nova fica na fila: um push novo cancela a anterior (`concurrency` em `apply.yml`).
+
+1. Abra *Actions → apply* e clique na execução com o selo **Waiting**.
+2. Leia o plan da mesma versão (*Actions → plan*): o que vai ser criado, mudado ou destruído.
+3. Clique em **Review deployments**, marque `producao` e escolha **Approve and deploy**. Para não aplicar, escolha **Reject**.
+
+Hoje o apply roda o ciclo no emulador (aplica, confere, destrói e reaplica), sem conta AWS.
