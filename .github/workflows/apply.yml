@@ -30,7 +30,7 @@ jobs:
       # Com conta: trocar por aws-actions/configure-aws-credentials (OIDC) e terraform apply sem -var endpoint.
       - name: ciclo dev e prod
         run: python scripts/ciclo.py dev prod
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ciclo
           path: resultados/ciclo.json
