@@ -1,0 +1,15 @@
+# versões das actions, das bibliotecas de teste e dos providers checadas todo mês; cada atualização passa pelo CI antes de entrar
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: monthly
+  - package-ecosystem: terraform
+    directories: ["/ambientes/dev", "/ambientes/prod"]
+    schedule:
+      interval: monthly
