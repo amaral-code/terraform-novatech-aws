@@ -1,0 +1,46 @@
+name: release
+
+# CD: cada tag vX.Y.Z confere formato, validate e testes dos módulos, e publica os módulos e os resultados medidos.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.17.2
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt
+      - run: terraform fmt -check -recursive
+      - name: validate e testes
+        run: |
+          for amb in dev prod; do
+            terraform -chdir=ambientes/$amb init -backend=false -input=false
+            terraform -chdir=ambientes/$amb validate
+          done
+          for m in modulos/*/; do
+            [ -d "$m/tests" ] || continue
+            terraform -chdir=$m init -input=false
+            terraform -chdir=$m test
+          done
+      - run: ruff check . && pytest -q
+      - run: zip -qr terraform.zip modulos ambientes contrato scripts -x "*/.terraform/*" "*.tfstate*" "*/.terraform.lock.hcl"
+      - name: Publicar a release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          arquivos="terraform.zip resultados/ciclo.json resultados/falhas.json resultados/falhas_sem_dono_exclusivo.json docs/decisoes.md docs/runbook.md"
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" $arquivos --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" $arquivos --title "$GITHUB_REF_NAME" --generate-notes --verify-tag
+          fi
